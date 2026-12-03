@@ -14,7 +14,7 @@ from pathlib import PurePath
 from .TOCFile import *
 from avatar2 import *
 
-import firmwire.vendor.shannon as shannon
+import firmwire.vendor.unisoc as unisoc
 import firmwire.vendor.shannon.mpu
 import firmwire.vendor.shannon.soc
 
@@ -22,7 +22,7 @@ from firmwire.hw.soc import get_soc
 from .hw import *
 from firmwire.hw.glink import GLinkPeripheral
 from firmwire.emulator.patterndb import PatternDB, PatternDBEntry
-from .machine import ShannonMachine
+from .machine import UnisocMachine
 from .pattern import PATTERNS
 
 log = logging.getLogger(__name__)
@@ -58,10 +58,12 @@ class UnisocLoader(firmwire.loader.Loader):
 
     @staticmethod
     def is_relevant(path):
-        ft = filetype.guess(path)
-        return (
-            ft is not None and ft.mime in ["application/x-lz4", "application/x-tar"]
-        ) or path.endswith(".bin")
+        with open(path, "rb") as file:
+            file.seek(4)
+            data = file.read(15)
+        
+        return data == b"SIMLOCK_MAGIC_S"
+        
 
     def try_load(self):
         # Make sure the path is a valid Unisoc file
@@ -101,7 +103,7 @@ class UnisocLoader(firmwire.loader.Loader):
         if not self.build_memory_map():
             return False
 
-        self._machine_class = ShannonMachine
+        self._machine_class = UnisocMachine
 
         return True
 
@@ -357,48 +359,9 @@ class UnisocLoader(firmwire.loader.Loader):
         return True
 
     def open_modem_bin(self, path):
-        if path.endswith(".bin"):
+        if path.endswith(".img"):
             return open(path, "rb")
 
-        tfp = None
-
-        # extract the firmware from a Samsung CP_* tar file LZ4 encoded or not
-        try:
-            if path.endswith("lz4"):
-                lzfp = lz4.frame.open(open(path, "rb"))
-                tfp = tarfile.open(fileobj=lzfp)
-            else:
-                tfp = tarfile.open(path, "r")
-        except tarfile.ReadError as e:
-            log.error("Not a valid tar file")
-            return None
-
-        files = tfp.getnames()
-
-        if len(files) < 1:
-            log.error("Modem CP tarfile needs at least modem.bin")
-            return None
-
-        if len(files) > 2:
-            log.warning("Modem CP tarfile has unexpected number of files: %s", files)
-
-        lz4_compressed = "lz4" in files[0]
-
-        modem_name = "modem.bin"
-
-        if lz4_compressed:
-            modem_name += ".lz4"
-
-        if modem_name not in files:
-            log.error("Modem CP tarfile is missing required modem.bin")
-            return None
-
-        modem_fp = tfp.extractfile(modem_name)
-
-        if lz4_compressed:
-            modem_fp = lz4.frame.open(modem_fp)
-
-        return modem_fp
 
     def guess_soc_version(self):
         main = self.modem_file.get_section("MAIN")
@@ -456,4 +419,4 @@ class UnisocLoader(firmwire.loader.Loader):
         return True
 
 
-firmwire.loader.register_loader(ShannonLoader)
+firmwire.loader.register_loader(UnisocLoader)

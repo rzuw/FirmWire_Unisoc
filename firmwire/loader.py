@@ -215,5 +215,5 @@ def register_loader(loader):
     # Try instantiating it to check for abstract methods
     loader(None, None)
 
-    global LOADER_BY_NAME
+    global LOADER_BY_NAMEregister_loader
     LOADER_BY_NAME[loader.NAME] = loader

@@ -6,7 +6,7 @@ import os
 import sys
 import time
 
-import firmwire.vendor.shannon as shannon
+import firmwire.vendor.unisoc as unisoc
 import firmwire.vendor.shannon.soc
 import firmwire.vendor.shannon.hooks
 import firmwire.util.logging
@@ -29,11 +29,11 @@ from firmwire.util.hex import hexdump
 log = logging.getLogger(__name__)
 
 
-class ShannonMachine(FirmWireEmu, ShannonOSI):
+class UnisocMachine(FirmWireEmu, ShannonOSI):
     def __init__(self):
         super().__init__()
 
-        self.instance_name = "ShannonEMU"
+        self.instance_name = "UnisocEMU"
 
         ################
         # TODO save these vars as snapshot metadata
